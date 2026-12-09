@@ -6,13 +6,14 @@ const app = express();
 app.use(express.json());
 app.use(cors());
 
-const PORTA = 3000;
+const PORTA = process.env.PORT || 3000;
 
 const db = mysql.createConnection({
     host:process.env.DB_HOST,
     user:process.env.DB_USER,
     password:process.env.DB_PASSWORD,
-    database:process.env.DB_DATABASE
+    database:process.env.DB_DATABASE,
+    port:process.env.DB_PORT || 3306
 });
 
 db.connect((erro) => {
@@ -25,6 +26,10 @@ db.connect((erro) => {
 
 app.get('/', (requisicao, resposta) => {
     resposta.send("API está funcionando!");
+});
+
+app.get('/health', (requisicao, resposta) => {
+    resposta.status(200).send({ status: 'ok' });
 });
 
 app.post('/novoticket', (requisicao, resposta) => {
@@ -100,6 +105,10 @@ app.get('/ticket/:id', (requisicao, resposta) => {
 });
         
 
-app.listen(PORTA, () => {
-    console.log(`Servidor rodando na porta ${PORTA}`);
-});
+if (require.main === module) {
+    app.listen(PORTA, () => {
+        console.log(`Servidor rodando na porta ${PORTA}`);
+    });
+}
+
+module.exports = app;
