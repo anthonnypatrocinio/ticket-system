@@ -1,16 +1,39 @@
-# React + Vite
+## Problemas que encontrei:
+    - Ao tentar conectar com o DB, os logs do docker acusaram erro de acesso negado: 'ER_ACCESS_DENIED_ERROR', ao consultar 'docker logs ticket-system-db-1', identifiquei que o erro podia estar relacionado ás variáveis de ambiente armazenadas em .env e decidi alterar, abaixo está o que descobri:
+ 
+    Ao usar 'MYSQL_ROOT_PASSWORD' e 'MYSQL_USER' no 'docker-compose.yml', deve-se garantir que o usuário 'MYSQL_USER' seja diferente de 'root', caso contrário pode ser acusaddo o erro: 'ER_ACCESS_DENIED_ERROR', pois o container se recusa a subir armazenando o root em 'MYSQL_USER' visto que 'MYSQL_ROOT_PASSWORD' já configura o usuário 'root' e a senha do mesmo.
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Como a imagem é montada:
+    - A imagem do docker é um pacote estático e somente leitura, que armazena o código da aplicação, o ambiente de execução, as dependências e configurações necessárias para executá-la. Pode ser comparada á um molde/receita para criar containers iguais isolados.
 
-Currently, two official plugins are available:
+    - A imagem é montada por layers, uma por instrução, onde se uma camada e todas aquelas acima dela não mudaram, ela reaproveita do cache, instruções que mudam pouco vão pra cima, e as que mudam muito vão pra baixo
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+    - O arquivo .dockerignore diz o que o COPY *não deve levar pra dentro da imagem.
 
-## React Compiler
+## Perguntas sobre Dockfile:
+    Por que Alpine em vez da imagem completa? (FROM node:22-alpine	)
+    - Para não precisar criar um SO ou linguagem do zero e reaproveitar uma base já existente e oficial. 
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+    O que aconteceria sem ela? (WORKDIR /app)
+    - O WORKDIR é o diretório/pasta do projeto, sem ela, todos os comandos seriam executados na raiz do sistema, espalhando os arquivos do projeto entre as pastas vitais do SO.
 
-## Expanding the ESLint configuration
+    Por que só eles, antes do resto? (COPY package*.json ./)
+    - Se o código mudar mas as dependências não, o Docker reaproveita essa camada e o build fica rápido, devido ao sistema de cache.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+    Qual a diferença para npm install? Por que omitir dev? (RUN npm ci --omit=dev)
+    - O 'install' é voltado para o desenvolvimento e pode alterar o 'package-lock.json' enquanto o 'ci' faz uma instalação limpa e travada a partir do arquivo de lock, o '--omit=dev' exclui da instalação as devDependecies, que são usadas apenas durante o desenvolvimento e não em produção.
+
+    Por que vem depois do npm ci? (COPY src ./src)
+    - Para aproveitar  o sistema de cache do Docker, evitando que o 'npm ci' precise rodar a cada alteração do código.
+
+    O que um atacante ganharia se rodasse como root? (USER node)
+    - Permissões ilimitadas, o Docker inicia o processo dentro do container como 'root' o que permite a alteração de arquivos e instalação de softwares maliciosos.
+
+    Ela abre a porta de verdade? (EXPOSE 3000)
+    - Não, o 'EXPOSE' apenas documenta que o app usa a porta 3000, não libera acesso externo.
+
+    Qual a diferença entre RUN e CMD? (CMD ["node","src/server.js"])
+    - 'CMD' é executado apenas na inicialização do container (docker run) e serve para iniciar a aplicação prinicipal enquanto o 'RUN' é executado na build (docker build) e pode instalar pacotes, criar pastas, compilar código e gravar tudo na imagem.
+
+## Sobre o .dockerignore:
+    - O .dockerignore diz ao Docker quais arquivos e pastas do computador devem ser ignorados e não enviados durante o processo de build, sem ele, o comando 'COPY' copia a pasta 'node_modules' local para dentro do container, o arquivo acelera o build por ignorar pastas gigantes e economizar tempo, protege dados sensíveis ao ignorar arquivos '.env', chaves SSH e credenciais, além de preservar o cache ao garantir que mudanças em arquivos irrelevantes não invalidem o cache da etapa 'COPY'.
