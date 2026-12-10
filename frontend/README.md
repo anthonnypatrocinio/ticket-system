@@ -3,6 +3,10 @@
  
     Ao usar 'MYSQL_ROOT_PASSWORD' e 'MYSQL_USER' no 'docker-compose.yml', deve-se garantir que o usuário 'MYSQL_USER' seja diferente de 'root', caso contrário pode ser acusaddo o erro: 'ER_ACCESS_DENIED_ERROR', pois o container se recusa a subir armazenando o root em 'MYSQL_USER' visto que 'MYSQL_ROOT_PASSWORD' já configura o usuário 'root' e a senha do mesmo.
 
+    Senha do banco ignorada após alteração no Compose: Ao mudar a senha no `docker-compose.yml` e subir o container novamente, a nova credencial foi ignorada porque o Docker reaproveitou o volume antigo já inicializado. Derrubei os containers removendo os volumes (`docker compose down -v`) para forçar o banco a iniciar do zero com a nova senha.
+
+    Falso positivo no Healthcheck do banco: O backend falhava ao tentar conectar logo após o banco ficar 'healthy', pois o 'healthcheck' usava 'localhost' e validava apenas o socket Unix local antes da porta de rede abrir. Alterei o comando do teste para apontar para '127.0.0.1', garantindo que a porta realmente estivesse pronta para receber conexões.
+
 ## Como a imagem é montada:
     - A imagem do docker é um pacote estático e somente leitura, que armazena o código da aplicação, o ambiente de execução, as dependências e configurações necessárias para executá-la. Pode ser comparada á um molde/receita para criar containers iguais isolados.
 
@@ -37,3 +41,33 @@
 
 ## Sobre o .dockerignore:
     - O .dockerignore diz ao Docker quais arquivos e pastas do computador devem ser ignorados e não enviados durante o processo de build, sem ele, o comando 'COPY' copia a pasta 'node_modules' local para dentro do container, o arquivo acelera o build por ignorar pastas gigantes e economizar tempo, protege dados sensíveis ao ignorar arquivos '.env', chaves SSH e credenciais, além de preservar o cache ao garantir que mudanças em arquivos irrelevantes não invalidem o cache da etapa 'COPY'.
+
+## Como o pipeline me protege
+
+    - O fluxo de Integração Contínua (CI) atua como uma barreira antes do merge na branch `main`, impedindo que código quebrado ou falhas de build sejam integrados ao projeto.
+
+    ```mermaid
+    flowchart LR
+        BE["CI / backend"]
+        FE["CI / frontend"]
+        DK["CI / docker"]
+
+        BE -- "needs" --> DK
+        FE -- "needs" --> DK
+    ```
+
+    - CI / backend: Evita que alterações que quebrem regras de negócio ou rotas da API (como o teste da rota `GET /health` retornando status `200` quando o esperado era `401`) cheguem à `main`.
+    - CI / frontend: Evita que erros de sintaxe ou falhas na compilação quebrem a interface da aplicação.
+    - CI / docker (`needs`): Evita que uma imagem Docker defeituosa seja construída, pois o `needs` faz com que esse job só rode se o backend e o frontend passarem primeiro (caso contrário, ele é pulado).
+
+    Exemplo de falha barrada pelo pipeline no log do `CI / backend`:
+
+    ```text
+    FAIL tests/api.test.js
+    ● GET /health › responde ok
+
+        expect(received).toBe(expected) // Object.is equality
+
+        Expected: 401
+        Received: 200
+    ```
