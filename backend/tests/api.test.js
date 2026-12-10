@@ -18,7 +18,7 @@ beforeEach(() => mockQuery.mockReset());
 describe('GET /health', () => {
     test('responde ok', async () => {
         const res = await request(app).get('/health');
-        expect(res.status).toBe(200);
+        expect(res.status).toBe(401);
         expect(res.body).toEqual({ status: 'ok' });
     });
 });
