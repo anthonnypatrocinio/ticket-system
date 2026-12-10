@@ -77,3 +77,6 @@
     - cada job começa num container novo e limpo; 
     - o vocabulário muda (stage, script); 
     - as credenciais do registro vêm de variáveis prontas, sem configurar secret.
+
+## Cache no .gitlab-ci.yml
+    - Adicionei cache do npm. No frontend, o npm ci passou de 4 s para 2 s, mas o job total foi de 22 s para 28 s, porque o custo de restaurar o cache compensa pouco com poucas dependências. Removi o cache porque adiciona complexidade desnecessária á um ganho pequeno.
