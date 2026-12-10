@@ -3,7 +3,7 @@ const form = document.getElementById("form-novo-ticket");
 form.addEventListener("submit", async (evento) => {
   evento.preventDefault();
 
-  const formData = new FormData(form);
+  const formData = neew FormData(form);
   const formDataJSON = Object.fromEntries(formData);
   const url = "http://localhost:3000/novoticket";
   const options = {
