@@ -71,3 +71,9 @@
         Expected: 401
         Received: 200
     ```
+
+## Actions x GitLab:
+    - o GitLab já faz o checkout sozinho (não tem actions/checkout); 
+    - cada job começa num container novo e limpo; 
+    - o vocabulário muda (stage, script); 
+    - as credenciais do registro vêm de variáveis prontas, sem configurar secret.
