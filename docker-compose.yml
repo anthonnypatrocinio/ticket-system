@@ -16,7 +16,7 @@ services:
       timeout: 5s
       retries: 20
     ports:
-      - "3307:3306"
+      - "127.0.0.1:3307:3306"
 
   api:
     build: ./backend
