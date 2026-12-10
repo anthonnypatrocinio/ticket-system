@@ -9,15 +9,12 @@ backend-test:
     - cd backend
     - npm ci
     - npm test
-  variables:
-  npm_config_cache: "$CI_PROJECT_DIR/.npm"
-
   cache:
     key:
       files:
         - backend/package-lock.json
     paths:
-      - .npm/
+      - backend/.npm/
 
 frontend-lint-build:
   stage: test
@@ -27,15 +24,12 @@ frontend-lint-build:
     - npm ci
     - npm run lint
     - npm run build
-  variables:
-  npm_config_cache: "$CI_PROJECT_DIR/.npm"
-
   cache:
     key:
       files:
         - frontend/package-lock.json
     paths:
-      - .npm/
+      - frontend/.npm/
 
 docker-build:
   stage: build
