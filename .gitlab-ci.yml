@@ -7,7 +7,7 @@ backend-test:
   image: node:22-alpine
   script:
     - cd backend
-    - npm ci
+    - npm ci --cache .npm --prefer-offline
     - npm test
   cache:
     key:
@@ -21,7 +21,7 @@ frontend-lint-build:
   image: node:22-alpine
   script:
     - cd frontend
-    - npm ci
+    - npm ci --cache .npm --prefer-offline
     - npm run lint
     - npm run build
   cache:
